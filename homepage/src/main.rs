@@ -340,6 +340,14 @@ fn app() -> Html {
         }),
     }
 
+    let known_count = |value: u64| {
+        if live_data.is_some() {
+            count(value)
+        } else {
+            "—".to_owned()
+        }
+    };
+
     let statistic = |label: &'static str,
                      value: String,
                      note: &'static str,
@@ -427,9 +435,9 @@ fn app() -> Html {
                         } else { html! {} }}
 
                         <section class="stats-grid" aria-label="GitHub statistics">
-                            {statistic("Public repositories", count(repositories.len() as u64), "Loaded from GitHub", "▤")}
-                            {statistic("Stars", count(total_stars), "Across public repositories", "☆")}
-                            {statistic("Forks", count(total_forks), "Across public repositories", "⑂")}
+                            {statistic("Public repositories", known_count(repositories.len() as u64), "Loaded from GitHub", "▤")}
+                            {statistic("Stars", known_count(total_stars), "Across public repositories", "☆")}
+                            {statistic("Forks", known_count(total_forks), "Across public repositories", "⑂")}
                             {statistic("Contributors", unique_contributors.map(|value| count(value as u64)).unwrap_or_else(|| "—".to_owned()), "Unique named contributors", "♙")}
                             {statistic("Followers", profile.as_ref().map(|user| count(user.followers)).unwrap_or_else(|| "—".to_owned()), "From the public profile", "♡")}
                             {statistic("Visitors", "Not tracked".to_owned(), "Analytics not connected", "◉")}
@@ -439,7 +447,7 @@ fn app() -> Html {
                             <div class="projects-heading">
                                 <div>
                                     <div class="eyebrow">{"FILE CABINET / REPOSITORIES"}</div>
-                                    <h2>{"Projects"}<span class="result-count">{count(repositories.len() as u64)}</span></h2>
+                                    <h2>{"Projects"}<span class="result-count">{known_count(repositories.len() as u64)}</span></h2>
                                 </div>
                                 <div class="project-controls">
                                     <label class="search-box"><span aria-hidden="true">{"⌕"}</span><input type="search" value={(*search).clone()} oninput={on_search} placeholder="Find a project…" aria-label="Search projects" /></label>
@@ -450,7 +458,7 @@ fn app() -> Html {
                                 </div>
                             </div>
                             <div class="list-toolbar">
-                                <span>{format!("{} shown", count(visible_repositories.len() as u64))}</span>
+                                <span>{format!("{} shown", known_count(visible_repositories.len() as u64))}</span>
                                 <div class="sort-toggle" role="group" aria-label="Sort projects">
                                     <button class={if *sort_mode == SortMode::RecentlyUpdated { "active" } else { "" }} onclick={{ let sort_mode = sort_mode.clone(); Callback::from(move |_| sort_mode.set(SortMode::RecentlyUpdated)) }}>{"Recently updated"}</button>
                                     <button class={if *sort_mode == SortMode::MostStarred { "active" } else { "" }} onclick={{ let sort_mode = sort_mode.clone(); Callback::from(move |_| sort_mode.set(SortMode::MostStarred)) }}>{"Most stars"}</button>
@@ -513,7 +521,7 @@ fn app() -> Html {
                         <div class="honesty-note"><span class="note-pin">{"i"}</span><span><strong>{"About the numbers: "}</strong>{"GitHub stats and contributors are requested live from its public API. Visitors are not counted by GitHub Pages; a separate analytics provider or backend must be added to measure them."}</span></div>
                     </section>
                 </div>
-                <footer class="window-footer"><span>{"DikaCode · GitHub Home"}</span><span>{format!("{} public repositories loaded", count(repositories.len() as u64))}</span></footer>
+                <footer class="window-footer"><span>{"DikaCode · GitHub Home"}</span><span>{format!("{} public repositories loaded", known_count(repositories.len() as u64))}</span></footer>
             </main>
             <footer class="desktop-footer"><span>{"A small portfolio with a classic desktop feel."}</span><a href={format!("https://github.com/{USERNAME}")} target="_blank" rel="noopener noreferrer">{"Source data: GitHub public API ↗"}</a></footer>
         </div>
