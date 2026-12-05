@@ -444,7 +444,7 @@ fn app() -> Html {
                                 <div class="project-controls">
                                     <label class="search-box"><span aria-hidden="true">{"⌕"}</span><input type="search" value={(*search).clone()} oninput={on_search} placeholder="Find a project…" aria-label="Search projects" /></label>
                                     <select class="language-select" onchange={on_language} aria-label="Filter by language">
-                                        <option value="All languages">{"All languages"}</option>
+                                        <option value="All languages" selected={*language == "All languages"}>{"All languages"}</option>
                                         {for languages.iter().map(|value| html! { <option value={value.clone()} selected={*language == *value}>{value}</option> })}
                                     </select>
                                 </div>
