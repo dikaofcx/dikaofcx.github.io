@@ -1008,7 +1008,7 @@ fn status_panel(p: &Payload, now: i64, synced: i64, agg: &Agg) -> String {
         )
     } else if synced > 0 {
         if p.cached {
-            format!("served from local cache, {} · fetching fresh data", ago(synced, now))
+            format!("served from local cache, {}", ago(synced, now))
         } else {
             format!("fetched {}", ago(synced, now))
         }
@@ -1017,13 +1017,15 @@ fn status_panel(p: &Payload, now: i64, synced: i64, agg: &Agg) -> String {
     };
     let source = if p.mirror {
         "<a href=\"snapshot.json\" rel=\"noopener\">snapshot.json</a>, rebuilt every 30 min".to_string()
+    } else if p.cached {
+        "<a href=\"https://docs.github.com/rest\" rel=\"noopener\">api.github.com</a>, earlier response kept in this browser".to_string()
     } else {
         format!(
             "<a href=\"https://docs.github.com/rest\" rel=\"noopener\">api.github.com</a>, {} page(s)",
             p.pages.max(1)
         )
     };
-    let budget = if p.mirror {
+    let budget = if p.mirror || p.cached {
         String::new()
     } else {
         format!(
