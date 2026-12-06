@@ -64,6 +64,8 @@ struct Payload {
     rate_limit: u64,
     rate_remaining: u64,
     rate_reset: u64,
+    mirror_at: u64,
+    mirror: bool,
     pages: u64,
     wasm_kb: u64,
 }
@@ -502,8 +504,14 @@ fn render_page(json: &str) -> String {
     h.push_str(&ticker(&p.events, now));
 
     if !p.error.is_empty() {
+        let head = if p.mirror {
+            "Live API unavailable — showing the site mirror."
+        } else {
+            "GitHub API said no."
+        };
         h.push_str(&format!(
-            "<div class=\"notice\" role=\"alert\"><strong>GitHub API said no.</strong> {} <button class=\"btn btn-small\" data-retry>Try again</button></div>",
+            "<div class=\"notice\" role=\"alert\"><strong>{}</strong> {} <button class=\"btn btn-small\" data-retry>Try again</button></div>",
+            head,
             esc(&p.error)
         ));
     }
@@ -993,14 +1001,37 @@ fn status_panel(p: &Payload, now: i64, synced: i64, agg: &Agg) -> String {
     } else {
         String::new()
     };
-    let sync = if synced > 0 {
+    let sync = if p.mirror {
+        format!(
+            "served from the site mirror, {} · live API unavailable",
+            ago((p.mirror_at / 1000) as i64, now)
+        )
+    } else if synced > 0 {
         if p.cached {
             format!("served from local cache, {} · fetching fresh data", ago(synced, now))
         } else {
-            format!("fetched {} ago", ago(synced, now))
+            format!("fetched {}", ago(synced, now))
         }
     } else {
         "not synced yet".to_string()
+    };
+    let source = if p.mirror {
+        "<a href=\"snapshot.json\" rel=\"noopener\">snapshot.json</a>, rebuilt every 30 min".to_string()
+    } else {
+        format!(
+            "<a href=\"https://docs.github.com/rest\" rel=\"noopener\">api.github.com</a>, {} page(s)",
+            p.pages.max(1)
+        )
+    };
+    let budget = if p.mirror {
+        String::new()
+    } else {
+        format!(
+            "<dt>api budget</dt><dd>{remaining}/{limit} calls left <span class=\"reset\">{reset}</span></dd>",
+            remaining = remaining,
+            limit = limit,
+            reset = esc(&reset)
+        )
     };
     let visits = format!("{:06}", p.visits.min(999_999));
     let last_push = agg
@@ -1011,21 +1042,19 @@ fn status_panel(p: &Payload, now: i64, synced: i64, agg: &Agg) -> String {
     let body = format!(
         "<dl class=\"kv\">\
            <dt>last sync</dt><dd>{sync}</dd>\
-           <dt>api budget</dt><dd>{remaining}/{limit} calls left <span class=\"reset\">{reset}</span></dd>\
+           {budget}\
            <dt>last push anywhere</dt><dd>{last_push}</dd>\
            <dt>rendered by</dt><dd>Rust → WebAssembly, {size} KB</dd>\
-           <dt>data from</dt><dd><a href=\"https://docs.github.com/rest\" rel=\"noopener\">api.github.com</a>, {pages} page(s)</dd>\
+           <dt>data from</dt><dd>{source}</dd>\
          </dl>\
          <div class=\"meter\" aria-hidden=\"true\"><span style=\"width:{pct:.0}%\"></span></div>\
          <div class=\"led\"><span class=\"led-label\">visits from this browser</span><span class=\"led-digits\">{visits}</span></div>\
          <div class=\"status-actions\"><button class=\"btn btn-primary\" data-retry>refresh now</button><span class=\"auto-note\">auto-refreshes every 5 min</span></div>",
         sync = esc(&sync),
-        remaining = remaining,
-        limit = limit,
-        reset = esc(&reset),
+        budget = budget,
         last_push = esc(&last_push),
         size = p.wasm_kb,
-        pages = p.pages.max(1),
+        source = source,
         pct = pct.clamp(0.0, 100.0),
         visits = visits
     );

@@ -3,6 +3,9 @@
 // (github.io subdomain, ?user=…, or the last account loaded in this browser).
 
 const WASM_URL = "gh_live.wasm";
+// Built every 30 min by .github/workflows/snapshot.yml. Same origin, so it costs
+// no API budget and still holds real data when the live API refuses.
+const MIRROR_URL = "snapshot.json";
 const API = "https://api.github.com";
 const REFRESH_MS = 5 * 60 * 1000;
 const TICK_MS = 30 * 1000;
@@ -35,6 +38,11 @@ function store(k, v) {
     localStorage.setItem(k, v);
   } catch (_) {}
 }
+function forget(k) {
+  try {
+    localStorage.removeItem(k);
+  } catch (_) {}
+}
 function load(k) {
   try {
     return localStorage.getItem(k);
@@ -54,6 +62,33 @@ function countVisit() {
 }
 
 const rate = { limit: 0, remaining: 0, reset: 0, pages: 0 };
+
+function blockedUntil() {
+  return parseInt(load("ghlive:blocked:" + user) || "0", 10) || 0;
+}
+
+function isRateLimited(message) {
+  return rate.remaining === 0 || /rate limit|api rate/i.test(message || "");
+}
+
+async function loadMirror() {
+  try {
+    const res = await fetch(MIRROR_URL, { cache: "no-cache" });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data || !data.profile || !data.profile.login) return null;
+    // The mirror is one account's snapshot; never pass it off as another user.
+    if (data.profile.login.toLowerCase() !== user.toLowerCase()) return null;
+    return {
+      profile: data.profile,
+      repos: data.repos || [],
+      events: data.events || [],
+      syncedAt: data.syncedAt || 0,
+    };
+  } catch (_) {
+    return null;
+  }
+}
 
 async function getJSON(path) {
   const res = await fetch(API + path, {
@@ -126,6 +161,13 @@ function payloadFrom(data, extra) {
   );
 }
 
+function pickNewest(a, b) {
+  const options = [a, b].filter((d) => d && d.profile && d.profile.login);
+  if (!options.length) return null;
+  options.sort((x, y) => (y.syncedAt || 0) - (x.syncedAt || 0));
+  return options[0];
+}
+
 function paint(payload) {
   lastPayload = payload;
   const json = JSON.stringify(payload);
@@ -166,12 +208,37 @@ async function refresh(force) {
     } catch (_) {}
   }
 
-  if (!force && cached && cached.profile && Date.now() - (cached.syncedAt || 0) < CACHE_TTL) {
+      if (!force && cached && cached.profile && Date.now() - (cached.syncedAt || 0) < CACHE_TTL) {
     paint(
       payloadFrom(Object.assign({}, cached, { syncedAt: cached.syncedAt }), {
         cached: true,
       })
     );
+  }
+
+  // After a 403 the window stays closed for up to an hour. Do not spend the
+  // rest of the page load collecting the same rejection.
+  if (!force && blockedUntil() > Date.now()) {
+    const mirror = await loadMirror();
+    const source = pickNewest(cached, mirror);
+    if (source) {
+      paint(
+        payloadFrom(source, {
+          cached: source !== mirror,
+          mirror: source === mirror,
+          mirror_at: source === mirror ? mirror.syncedAt : 0,
+          error:
+            "This network has used its anonymous budget. Live data resumes when GitHub resets the window (" +
+            (rate.reset
+              ? new Date(rate.reset * 1000).toLocaleTimeString()
+              : "usually within the hour") +
+            ").",
+        })
+      );
+      inFlight = false;
+      return;
+    }
+    // Nothing to show from cache or mirror: fall through and let the API answer.
   }
 
   try {
@@ -184,17 +251,28 @@ async function refresh(force) {
     };
     store("ghlive:data:" + user, JSON.stringify(record));
     store("ghlive:last-user", user);
+    forget("ghlive:blocked:" + user);
     paint(payloadFrom(record));
     root.classList.remove("is-error");
   } catch (err) {
     const message = err && err.message ? err.message : String(err);
-    if (cached && cached.profile) {
+    if (isRateLimited(message) && !force) {
+      const until = rate.reset ? rate.reset * 1000 + 60_000 : Date.now() + 15 * 60 * 1000;
+      store("ghlive:blocked:" + user, String(until));
+    }
+    const mirror = await loadMirror();
+    const source = pickNewest(cached, mirror);
+    if (source) {
       paint(
-        payloadFrom(cached, {
-          cached: true,
+        payloadFrom(source, {
+          cached: source !== mirror,
+          mirror: source === mirror,
+          mirror_at: source === mirror ? mirror.syncedAt : 0,
+          synced_at: source.syncedAt || 0,
           error: message,
         })
       );
+      root.classList.remove("is-error");
     } else {
       paint({
         user: { login: user },
