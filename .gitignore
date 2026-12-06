@@ -1,0 +1,5 @@
+/target
+/tools/
+/shot-*.png
+/server.log
+/server.pid

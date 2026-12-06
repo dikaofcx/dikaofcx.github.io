@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>GitHub, live</title>
+<meta name="description" content="A live GitHub profile dashboard. Every number is read from the public GitHub API at load time and rendered by Rust compiled to WebAssembly.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2315304d'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%23ffb100'%3E%E2%98%85%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#root">Skip to content</a>
+
+<div id="root">
+  <div class="page">
+    <div class="boot">
+      <div class="boot-bar"><span></span></div>
+      <p class="boot-title">Connecting to api.github.com…</p>
+      <p class="boot-note">Booting the Rust/WebAssembly renderer. No profile data is baked into this page.</p>
+    </div>
+  </div>
+</div>
+
+<noscript>
+  <div class="page"><div class="notice">This dashboard reads the GitHub API in the browser and renders it with WebAssembly, so it needs JavaScript enabled.</div></div>
+</noscript>
+
+<script src="app.js" defer></script>
+</body>
+</html>
