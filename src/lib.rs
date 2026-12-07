@@ -1025,7 +1025,7 @@ fn status_panel(p: &Payload, now: i64, synced: i64, agg: &Agg) -> String {
         "not synced yet".to_string()
     };
     let source = if p.mirror {
-        "<a href=\"snapshot.json\" rel=\"noopener\">snapshot.json</a>, checked hourly by a GitHub Action".to_string()
+        "<a href=\"snapshot.json\" rel=\"noopener\">snapshot.json</a>, refreshed every 3 hours by a GitHub Action".to_string()
     } else if p.cached {
         "<a href=\"https://docs.github.com/rest\" rel=\"noopener\">api.github.com</a>, earlier response kept in this browser".to_string()
     } else {

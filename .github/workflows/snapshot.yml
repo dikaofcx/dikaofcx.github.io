@@ -3,11 +3,13 @@ name: snapshot
 # Keeps snapshot.json current so the page still has real data when the
 # anonymous GitHub API budget for a visitor's network is spent. The script
 # only rewrites the file when the fields the page renders have changed, so a
-# quiet account does not add a commit every hour.
+# quiet account does not add a commit on every run. Runs every three hours: the
+# page labels how old the mirror is, and this repository's own pushed_at moves
+# with each snapshot commit, so faster polling would only buy extra commits.
 
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "17 */3 * * *"
   workflow_dispatch:
 
 permissions:
