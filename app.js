@@ -3,8 +3,9 @@
 // (github.io subdomain, ?user=…, or the last account loaded in this browser).
 
 const WASM_URL = "gh_live.wasm";
-// Built every 30 min by .github/workflows/snapshot.yml. Same origin, so it costs
-// no API budget and still holds real data when the live API refuses.
+// Refreshed hourly by .github/workflows/snapshot.yml when the rendered fields
+// change. Same origin, so it costs no API budget and still holds real data when
+// the live API refuses.
 const MIRROR_URL = "snapshot.json";
 const API = "https://api.github.com";
 const REFRESH_MS = 5 * 60 * 1000;

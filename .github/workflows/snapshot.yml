@@ -1,11 +1,13 @@
 name: snapshot
 
 # Keeps snapshot.json current so the page still has real data when the
-# anonymous GitHub API budget for a visitor's network is spent.
+# anonymous GitHub API budget for a visitor's network is spent. The script
+# only rewrites the file when the fields the page renders have changed, so a
+# quiet account does not add a commit every hour.
 
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:

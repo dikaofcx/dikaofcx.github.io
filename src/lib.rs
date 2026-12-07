@@ -670,14 +670,23 @@ fn describe_event(e: &Event) -> (String, String) {
     let n = e.payload.issue.number.max(e.payload.pull_request.number);
     let num = if n > 0 { format!("#{}", n) } else { String::new() };
     match e.kind.as_str() {
-        "PushEvent" => (
-            "pushed commits to".into(),
-            if e.payload.git_ref.is_empty() {
-                format!("{} · {} commit(s)", e.payload.head, e.payload.size)
+        "PushEvent" => {
+            // GitHub's event payload no longer carries the commit count, so
+            // only mention it when the API actually sent one.
+            let at = if e.payload.git_ref.is_empty() {
+                &e.payload.head
             } else {
-                format!("{} · {} commit(s)", e.payload.git_ref, e.payload.size)
-            },
-        ),
+                &e.payload.git_ref
+            };
+            (
+                "pushed commits to".into(),
+                if e.payload.size > 0 {
+                    format!("{} · {} commit(s)", at, e.payload.size)
+                } else {
+                    at.to_string()
+                },
+            )
+        }
         "CreateEvent" => ("created".into(), format!("{} {}", e.payload.ref_type, e.payload.git_ref)),
         "DeleteEvent" => ("deleted".into(), format!("{} {}", e.payload.ref_type, e.payload.git_ref)),
         "WatchEvent" => ("starred".into(), "a repository".into()),
@@ -1016,7 +1025,7 @@ fn status_panel(p: &Payload, now: i64, synced: i64, agg: &Agg) -> String {
         "not synced yet".to_string()
     };
     let source = if p.mirror {
-        "<a href=\"snapshot.json\" rel=\"noopener\">snapshot.json</a>, rebuilt every 30 min".to_string()
+        "<a href=\"snapshot.json\" rel=\"noopener\">snapshot.json</a>, checked hourly by a GitHub Action".to_string()
     } else if p.cached {
         "<a href=\"https://docs.github.com/rest\" rel=\"noopener\">api.github.com</a>, earlier response kept in this browser".to_string()
     } else {
